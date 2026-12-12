@@ -223,4 +223,46 @@ describe('OpenCodeGoTransportAdapter', () => {
       expect(typeof body.messages[0].content).toBe('string')
     })
   })
+
+  it('sends an empty string, never null, for empty tool message content', async () => {
+    const credentials = new MemoryProviderCredentialStore()
+    const credRef = await credentials.create({ apiKey: 'key-123' })
+    const auth = new OpenCodeGoAuthAdapter(credentials)
+
+    let sentBody: any
+    const mockFetcher = vi.fn(async (_url: any, init: any) => {
+      sentBody = JSON.parse(init.body)
+      const stream = new ReadableStream({
+        start(controller) {
+          controller.enqueue(
+            new TextEncoder().encode('data: {"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}\n\n'),
+          )
+          controller.close()
+        },
+      })
+      return new Response(stream, { status: 200, headers: { 'Content-Type': 'text/event-stream' } })
+    }) as any
+
+    const transport = new OpenCodeGoTransportAdapter(auth, { fetcher: mockFetcher })
+
+    await transport.complete(
+      {
+        messages: [
+          { role: 'user', content: 'Run it' },
+          {
+            role: 'assistant',
+            content: '',
+            toolCalls: [{ id: 'call-1', name: 'run_command', arguments: { command: 'ls' } }],
+          },
+          { role: 'tool', content: '', toolCallId: 'call-1' },
+        ],
+      },
+      { providerId: 'opencode-go', credentialRef: credRef, model: 'deepseek-v4.1-flash' },
+    )
+
+    const toolMessage = sentBody.messages.find((m: any) => m.role === 'tool')
+    expect(toolMessage).toBeDefined()
+    expect(toolMessage.content).toBe('')
+    expect(toolMessage.content).not.toBeNull()
+  })
 })
