@@ -240,7 +240,7 @@ export class OpenCodeGoTransportAdapter implements ProviderTransportAdapter {
       const base: Record<string, unknown> = {
         role: m.role,
         content:
-          m.role === 'user'
+          m.role === 'user' || (m.role === 'tool' && imageDataUrls(m).length > 0)
             ? toChatCompletionsContent(m)
             : m.role === 'tool'
               ? (m.content ?? '')
@@ -466,7 +466,7 @@ export class OpenCodeGoTransportAdapter implements ProviderTransportAdapter {
             {
               type: 'tool_result',
               tool_use_id: m.toolCallId,
-              content: m.content || '',
+              content: toAnthropicContent(m),
             },
           ],
         })
@@ -670,7 +670,9 @@ export class OpenCodeGoTransportAdapter implements ProviderTransportAdapter {
     const input: any[] = []
     for (const m of request.messages) {
       if (m.role === 'assistant' && !m.content && m.toolCalls?.length) continue
-      if (m.role === 'tool') {
+      if (m.role === 'tool' && imageDataUrls(m).length > 0) {
+        input.push({ role: 'user', content: toResponsesContent(m) })
+      } else if (m.role === 'tool') {
         input.push({
           role: 'user',
           content: `[Tool result for ${(m.toolCallId || '').slice(0, 64)}]: ${m.content || ''}`,

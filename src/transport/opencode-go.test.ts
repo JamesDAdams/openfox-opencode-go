@@ -209,6 +209,49 @@ describe('OpenCodeGoTransportAdapter', () => {
       }
     })
 
+    it('serializes an image attachment on a tool result on /chat/completions', async () => {
+      const body = await captureBody('deepseek-v4-flash', [
+        { role: 'user', content: 'look' },
+        { role: 'assistant', content: '', toolCalls: [{ id: 'call-1', name: 'screenshot', arguments: {} }] },
+        { role: 'tool', content: 'taken', toolCallId: 'call-1', attachments: [imageAttachment] },
+      ])
+
+      const toolMessage = body.messages.find((m: any) => m.role === 'tool')
+      expect(toolMessage.tool_call_id).toBe('call-1')
+      expect(toolMessage.content).toEqual([
+        { type: 'text', text: 'taken' },
+        { type: 'image_url', image_url: { url: imageDataUrl } },
+      ])
+    })
+
+    it('serializes an image attachment on a tool result on /messages', async () => {
+      const body = await captureBody('qwen3.8-flash', [
+        { role: 'user', content: 'look' },
+        { role: 'assistant', content: '', toolCalls: [{ id: 'call-1', name: 'screenshot', arguments: {} }] },
+        { role: 'tool', content: 'taken', toolCallId: 'call-1', attachments: [imageAttachment] },
+      ])
+
+      const toolMessage = body.messages.find((m: any) => m.content?.[0]?.type === 'tool_result')
+      expect(toolMessage.content[0].content).toEqual([
+        { type: 'text', text: 'taken' },
+        { type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'AAAA' } },
+      ])
+    })
+
+    it('serializes an image attachment on a tool result on /responses', async () => {
+      const body = await captureBody('grok-4.6', [
+        { role: 'user', content: 'look' },
+        { role: 'assistant', content: '', toolCalls: [{ id: 'call-1', name: 'screenshot', arguments: {} }] },
+        { role: 'tool', content: 'taken', toolCallId: 'call-1', attachments: [imageAttachment] },
+      ])
+
+      const toolInput = body.input.find((m: any) => Array.isArray(m.content) && m.role === 'user')
+      expect(toolInput.content).toEqual([
+        { type: 'input_text', text: 'taken' },
+        { type: 'input_image', image_url: imageDataUrl },
+      ])
+    })
+
     it('does not turn non-image attachments into image parts', async () => {
       const body = await captureBody('deepseek-v4-flash', [
         {
