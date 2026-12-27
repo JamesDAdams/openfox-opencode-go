@@ -1,6 +1,6 @@
 {
   "name": "openfox-opencode-go",
-  "version": "2.1.4",
+  "version": "2.1.5",
   "description": "OpenCode Go provider plugin for OpenFox",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -19,7 +19,7 @@
     "apiVersion": 2,
     "displayName": "OpenCode Go",
     "description": "Access curated open coding models with generous limits via your OpenCode Go subscription with live quota tracking.",
-    "icon": "https://opencode.ai/_build/assets/preview-opencode-logo-dark-ZBwNGoYp.png",
+    "icon": "https://opencode.ai/favicon.ico",
     "entry": "./dist/index.js",
     "capabilities": [
       "tools",
